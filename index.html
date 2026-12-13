@@ -1,0 +1,256 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Creator Studio</title>
+<link href="https://fonts.googleapis.com/css2?family=Sora:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#0e1320;--panel:#161d2e;--panel2:#1d2639;--line:#2a3550;--text:#e9edf6;--mute:#8c97b2;--accent:#5eead4;--accent-ink:#06211d;--danger:#fb7185}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font-family:Sora,system-ui,sans-serif;font-size:14px}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+header{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 20px;border-bottom:1px solid var(--line);flex-wrap:wrap}
+h1{font-size:18px;margin:0}
+.modes{display:flex;background:var(--panel);border-radius:10px;padding:4px;gap:4px}
+.modes button{background:none;border:0;padding:8px 18px;border-radius:7px;color:var(--mute)}
+.modes button.on{background:var(--accent);color:var(--accent-ink);font-weight:600}
+.app{display:grid;grid-template-columns:320px 1fr;min-height:calc(100vh - 62px)}
+aside{background:var(--panel);border-right:1px solid var(--line);padding:16px;overflow-y:auto}
+aside h2{font-size:13px;margin:18px 0 8px;color:var(--mute);font-weight:600}
+aside h2:first-child{margin-top:0}
+main{padding:16px 20px;display:flex;flex-direction:column;gap:16px;min-width:0}
+.styles{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+.styles button{background:var(--panel2);border:1px solid var(--line);border-radius:8px;padding:10px 4px;font-size:12px}
+.styles button.on{border-color:var(--accent);background:#12332f}
+.row{display:flex;gap:8px;align-items:center}
+.seg{display:flex;gap:6px}
+.seg button{flex:1;background:var(--panel2);border:1px solid var(--line);border-radius:8px;padding:8px}
+.seg button.on{border-color:var(--accent);background:#12332f}
+select,input[type=text],input[type=password],textarea{width:100%;background:var(--panel2);border:1px solid var(--line);border-radius:8px;padding:9px}
+label.small{display:block;font-size:12px;color:var(--mute);margin:8px 0 4px}
+.drop{border:1px dashed var(--line);border-radius:10px;padding:14px;text-align:center;color:var(--mute);cursor:pointer}
+.drop.over{border-color:var(--accent);color:var(--text)}
+.refs{display:flex;gap:6px;margin-top:8px;flex-wrap:wrap}
+.refs div{position:relative}
+.refs img{width:64px;height:64px;object-fit:cover;border-radius:8px;display:block}
+.refs button{position:absolute;top:-6px;right:-6px;width:20px;height:20px;border-radius:50%;border:0;background:var(--danger);color:#fff;line-height:1;padding:0}
+.stage{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:16px;min-height:300px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px}
+.results{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:14px;width:100%}
+.card{background:var(--panel2);border-radius:12px;padding:10px;display:flex;flex-direction:column;gap:8px}
+.card img,.card video{width:100%;border-radius:8px;background:#000;aspect-ratio:var(--ratio,16/9);object-fit:contain}
+.card .txt{white-space:pre-wrap;line-height:1.6;max-height:360px;overflow:auto}
+.card .acts{display:flex;gap:6px;flex-wrap:wrap}
+.btn{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:6px 10px;font-size:12px}
+.btn:hover{border-color:var(--accent)}
+.primary{background:var(--accent);color:var(--accent-ink);border:0;border-radius:10px;padding:11px 22px;font-weight:700}
+.primary:disabled{opacity:.5;cursor:wait}
+.empty{color:var(--mute);text-align:center;max-width:380px;line-height:1.6}
+.spin{width:34px;height:34px;border:3px solid var(--line);border-top-color:var(--accent);border-radius:50%;animation:s 1s linear infinite}
+@keyframes s{to{transform:rotate(360deg)}}
+@media (prefers-reduced-motion:reduce){.spin{animation-duration:3s}}
+.promptbox{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:12px}
+textarea{min-height:90px;resize:vertical;border:0;background:transparent;padding:4px}
+.pbar{display:flex;gap:8px;align-items:center;justify-content:space-between;flex-wrap:wrap;margin-top:6px}
+.err{color:var(--danger);text-align:center;max-width:520px}
+h3{margin:0 0 8px;font-size:14px}
+.strip{display:flex;gap:10px;overflow-x:auto;padding-bottom:6px}
+.strip .it{flex:0 0 130px;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:6px;font-size:11px;color:var(--mute)}
+.strip .it img,.strip .it video{width:100%;height:70px;object-fit:cover;border-radius:6px;display:block;margin-bottom:4px}
+.strip .it .t{height:70px;overflow:hidden;color:var(--text);margin-bottom:4px}
+.strip .it div.b{display:flex;gap:4px;margin-top:4px}
+.strip .it button{flex:1;background:var(--panel2);border:1px solid var(--line);border-radius:6px;padding:3px;font-size:11px}
+@media (max-width:800px){.app{grid-template-columns:1fr}aside{border-right:0;border-bottom:1px solid var(--line)}}
+</style>
+</head>
+<body>
+<header>
+  <h1>Creator Studio</h1>
+  <div class="modes" id="modes">
+    <button data-m="text">Text</button><button data-m="image">Image</button><button data-m="video" class="on">Video</button>
+  </div>
+</header>
+<div class="app">
+<aside>
+  <h2>Gemini API key</h2>
+  <input type="password" id="key" placeholder="Paste your key from AI Studio" autocomplete="off">
+  <h2>Style</h2>
+  <div class="styles" id="styles"></div>
+  <h2>Aspect ratio</h2>
+  <div class="seg" id="ratio"><button data-r="16:9" class="on">16:9 Landscape</button><button data-r="9:16">9:16 Portrait</button></div>
+  <div id="vopts">
+    <h2>Video length</h2>
+    <select id="secs"><option>4</option><option>6</option><option selected>8</option></select>
+  </div>
+  <h2>How many</h2>
+  <select id="count"><option>1</option><option>2</option><option>3</option><option>4</option></select>
+  <h2>Quality</h2>
+  <div class="seg" id="qual"><button data-q="fast" class="on">Fast</button><button data-q="high">High</button></div>
+  <h2>References (up to 3)</h2>
+  <div class="drop" id="drop">Drop images here or click to upload</div>
+  <input type="file" id="file" accept="image/*" multiple hidden>
+  <div class="refs" id="refs"></div>
+  <h2>Avoid</h2>
+  <input type="text" id="neg" placeholder="Negative prompt, e.g. blurry, text, watermark">
+</aside>
+<main>
+  <div class="stage" id="stage"><div class="empty">Pick a mode, choose a style, and describe what you want to see. Your results appear here.</div></div>
+  <div class="promptbox">
+    <textarea id="prompt" maxlength="2000" placeholder="Describe your idea..."></textarea>
+    <div class="pbar">
+      <span style="color:var(--mute);font-size:12px"><span id="cc">0</span>/2000</span>
+      <div class="row">
+        <button class="btn" id="clear">Clear</button>
+        <button class="btn" id="enh">Enhance prompt</button>
+        <button class="primary" id="go">Generate video</button>
+      </div>
+    </div>
+  </div>
+  <section><h3>Scene builder</h3>
+    <div class="row" style="margin-bottom:8px"><button class="btn" id="playScene">Play scene</button><button class="btn" id="clearScene">Clear scene</button></div>
+    <video id="scenePlayer" controls style="display:none;width:100%;max-width:520px;border-radius:10px;background:#000"></video>
+    <div class="strip" id="scene"><span style="color:var(--mute)">Add video clips from your results to build a scene.</span></div>
+  </section>
+  <section><h3>Gallery</h3>
+    <div class="row" style="margin-bottom:8px"><input type="text" id="search" placeholder="Search your gallery" style="max-width:260px"></div>
+    <div class="strip" id="gallery"></div>
+  </section>
+</main>
+</div>
+<script>
+const API='https://generativelanguage.googleapis.com/v1beta';
+const STYLES={
+ 'None':'', '2D Animation':'2D hand-drawn animation, flat colors, clean outlines',
+ '3D Animation':'3D animated render, soft lighting, smooth shading','Pixar-style':'Pixar-style 3D animation, expressive characters, warm cinematic lighting',
+ 'Anime':'anime style, vibrant colors, dynamic framing','Cartoon':'bold cartoon style, exaggerated shapes','Stickman':'simple stickman animation, white background, clean line art',
+ 'Claymation':'claymation stop-motion, handmade clay texture','Realistic':'photorealistic, natural lighting, high detail',
+ 'Cinematic':'cinematic film look, shallow depth of field, dramatic lighting, anamorphic','Pixel Art':'pixel art, retro 16-bit palette',
+ 'Watercolor':'watercolor painting, soft washes, paper texture','Cyberpunk':'cyberpunk, neon lights, rainy night city'};
+const S={mode:'video',style:'None',ratio:'16:9',q:'fast',refs:[],scene:[],gallery:[]};
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+
+try{$('key').value=localStorage.getItem('cs_key')||'';S.gallery=JSON.parse(localStorage.getItem('cs_gal')||'[]')}catch(e){}
+$('key').oninput=()=>{try{localStorage.setItem('cs_key',$('key').value)}catch(e){}};
+
+// Styles
+$('styles').innerHTML=Object.keys(STYLES).map(n=>`<button data-s="${n}" class="${n==='None'?'on':''}">${n}</button>`).join('');
+$('styles').onclick=e=>{const b=e.target.closest('button');if(!b)return;S.style=b.dataset.s;[...$('styles').children].forEach(x=>x.classList.toggle('on',x===b))};
+function seg(id,attr,key){$(id).onclick=e=>{const b=e.target.closest('button');if(!b)return;S[key]=b.dataset[attr];[...$(id).children].forEach(x=>x.classList.toggle('on',x===b));if(key==='ratio')document.documentElement.style.setProperty('--ratio',S.ratio.replace(':','/'))}}
+seg('ratio','r','ratio');seg('qual','q','q');
+
+// Mode
+const LABEL={text:'Generate text',image:'Generate image',video:'Generate video'};
+$('modes').onclick=e=>{const b=e.target.closest('button');if(!b)return;S.mode=b.dataset.m;[...$('modes').children].forEach(x=>x.classList.toggle('on',x===b));$('go').textContent=LABEL[S.mode];$('vopts').style.display=S.mode==='video'?'block':'none'};
+
+// References
+function addRefs(files){[...files].slice(0,3-S.refs.length).forEach(f=>{if(!f.type.startsWith('image/'))return;const r=new FileReader();r.onload=()=>{S.refs.push({mime:f.type,data:r.result.split(',')[1],url:r.result});drawRefs()};r.readAsDataURL(f)})}
+function drawRefs(){$('refs').innerHTML=S.refs.map((r,i)=>`<div><img src="${r.url}" alt="Reference ${i+1}"><button data-i="${i}" aria-label="Remove reference">×</button></div>`).join('')}
+$('refs').onclick=e=>{const b=e.target.closest('button');if(b){S.refs.splice(+b.dataset.i,1);drawRefs()}};
+$('drop').onclick=()=>$('file').click();
+$('file').onchange=e=>{addRefs(e.target.files);e.target.value=''};
+$('drop').ondragover=e=>{e.preventDefault();$('drop').classList.add('over')};
+$('drop').ondragleave=()=>$('drop').classList.remove('over');
+$('drop').ondrop=e=>{e.preventDefault();$('drop').classList.remove('over');addRefs(e.dataTransfer.files)};
+
+// Prompt helpers
+$('prompt').oninput=()=>$('cc').textContent=$('prompt').value.length;
+$('clear').onclick=()=>{$('prompt').value='';$('cc').textContent=0};
+function fullPrompt(){const p=$('prompt').value.trim(),st=STYLES[S.style];return st?`${p}. Style: ${st}.`:p}
+function key(){const k=$('key').value.trim();if(!k)throw new Error('Add your Gemini API key in the sidebar first.');return k}
+async function api(path,body,method='POST'){
+  const r=await fetch(API+'/'+path,{method,headers:{'Content-Type':'application/json','x-goog-api-key':key()},body:body?JSON.stringify(body):undefined});
+  const j=await r.json().catch(()=>({}));
+  if(!r.ok)throw new Error(j.error?.message||('Request failed ('+r.status+')'));
+  return j}
+const textOf=j=>(j.candidates?.[0]?.content?.parts||[]).map(p=>p.text||'').join('');
+
+$('enh').onclick=async()=>{
+  const p=$('prompt').value.trim();if(!p)return;
+  $('enh').disabled=true;
+  try{const j=await api('models/gemini-2.5-flash:generateContent',{contents:[{parts:[{text:`Rewrite this idea as one rich, vivid ${S.mode} generation prompt (subject, setting, lighting, camera, mood). Return only the prompt.\n\n${p}`}]}]});
+    $('prompt').value=textOf(j).trim();$('cc').textContent=$('prompt').value.length}
+  catch(e){showErr(e)}
+  $('enh').disabled=false};
+
+// Generators
+async function genText(){
+  const parts=[{text:fullPrompt()},...S.refs.map(r=>({inlineData:{mimeType:r.mime,data:r.data}}))];
+  const j=await api('models/gemini-2.5-flash:generateContent',{contents:[{parts}]});
+  return[{type:'text',text:textOf(j)}]}
+async function genImage(n){
+  const p=fullPrompt()+($('neg').value?`. Avoid: ${$('neg').value}.`:'');
+  if(S.refs.length){
+    const out=[];
+    await Promise.all([...Array(n)].map(async()=>{
+      const parts=[{text:`${p} Follow the visual style of the reference images. Aspect ratio ${S.ratio}.`},...S.refs.map(r=>({inlineData:{mimeType:r.mime,data:r.data}}))];
+      const j=await api('models/gemini-2.5-flash-image:generateContent',{contents:[{parts}]});
+      const im=(j.candidates?.[0]?.content?.parts||[]).find(x=>x.inlineData);
+      if(im)out.push({type:'image',src:`data:${im.inlineData.mimeType};base64,${im.inlineData.data}`})}));
+    return out}
+  const model=S.q==='fast'?'imagen-4.0-fast-generate-001':'imagen-4.0-generate-001';
+  const j=await api(`models/${model}:predict`,{instances:[{prompt:p}],parameters:{sampleCount:n,aspectRatio:S.ratio}});
+  return(j.predictions||[]).map(x=>({type:'image',src:`data:${x.mimeType||'image/png'};base64,${x.bytesBase64Encoded}`}))}
+async function genVideo(n){
+  const model=S.q==='fast'?'veo-3.0-fast-generate-001':'veo-3.0-generate-001';
+  const inst={prompt:fullPrompt()};
+  if(S.refs[0])inst.image={bytesBase64Encoded:S.refs[0].data,mimeType:S.refs[0].mime};
+  const params={aspectRatio:S.ratio,durationSeconds:+$('secs').value};
+  if($('neg').value.trim())params.negativePrompt=$('neg').value.trim();
+  const one=async()=>{
+    let op=await api(`models/${model}:predictLongRunning`,{instances:[inst],parameters:params});
+    while(!op.done){await new Promise(r=>setTimeout(r,8000));op=await api(op.name,null,'GET')}
+    if(op.error)throw new Error(op.error.message);
+    const uri=op.response?.generateVideoResponse?.generatedSamples?.[0]?.video?.uri;
+    if(!uri)throw new Error('The video was blocked or came back empty. Try a different prompt.');
+    const r=await fetch(uri,{headers:{'x-goog-api-key':key()}});
+    if(!r.ok)throw new Error('Could not download the video ('+r.status+').');
+    return{type:'video',src:URL.createObjectURL(await r.blob())}};
+  return Promise.all([...Array(n)].map(one))}
+
+// UI
+function showErr(e){$('stage').innerHTML=`<div class="err">${esc(e.message)}</div>`}
+$('go').onclick=async()=>{
+  if(!$('prompt').value.trim()){showErr(new Error('Write a prompt first.'));return}
+  const n=+$('count').value;$('go').disabled=true;
+  $('stage').innerHTML=`<div class="spin"></div><div class="empty">${S.mode==='video'?'Generating video. This usually takes one to three minutes.':'Generating...'}</div>`;
+  try{
+    const res=await({text:genText,image:()=>genImage(n),video:()=>genVideo(n)}[S.mode])();
+    if(!res.length)throw new Error('Nothing came back. Try rewording your prompt.');
+    const meta={prompt:$('prompt').value.trim(),style:S.style,ratio:S.ratio,id:Date.now()};
+    res.forEach(r=>Object.assign(r,meta));
+    showResults(res);
+    res.forEach(r=>S.gallery.unshift(r));saveGallery();drawGallery()}
+  catch(e){showErr(e)}
+  $('go').disabled=false};
+function showResults(res){
+  $('stage').innerHTML='<div class="results"></div>';
+  const box=$('stage').firstChild;
+  res.forEach((r,i)=>{const d=document.createElement('div');d.className='card';d.innerHTML=
+    (r.type==='text'?`<div class="txt">${esc(r.text)}</div>`:r.type==='image'?`<img src="${r.src}" alt="Generated image">`:`<video src="${r.src}" controls loop></video>`)+
+    `<div class="acts">${r.type==='text'?'':`<a class="btn" download="creator-studio-${i+1}.${r.type==='video'?'mp4':'png'}" href="${r.src}">Download</a>`}
+     <button class="btn" data-a="re">Regenerate</button>${r.type==='video'?'<button class="btn" data-a="scene">Add to scene</button>':''}</div>`;
+    d.onclick=e=>{const a=e.target.dataset.a;if(a==='re')$('go').click();if(a==='scene'){S.scene.push(r);drawScene()}};box.appendChild(d)})}
+function drawScene(){
+  $('scene').innerHTML=S.scene.length?S.scene.map((r,i)=>`<div class="it"><video src="${r.src}" muted></video>Clip ${i+1}<div class="b"><button data-i="${i}" data-d="-1" aria-label="Move earlier">←</button><button data-i="${i}" data-d="1" aria-label="Move later">→</button><button data-i="${i}" data-d="0" aria-label="Remove clip">×</button></div></div>`).join(''):'<span style="color:var(--mute)">Add video clips from your results to build a scene.</span>'}
+$('scene').onclick=e=>{const b=e.target.closest('button');if(!b)return;const i=+b.dataset.i,d=+b.dataset.d;
+  if(d===0)S.scene.splice(i,1);else{const j=i+d;if(j<0||j>=S.scene.length)return;[S.scene[i],S.scene[j]]=[S.scene[j],S.scene[i]]}drawScene()};
+$('clearScene').onclick=()=>{S.scene=[];drawScene();$('scenePlayer').style.display='none'};
+$('playScene').onclick=()=>{if(!S.scene.length)return;const v=$('scenePlayer');let i=0;v.style.display='block';
+  const next=()=>{v.src=S.scene[i].src;v.play()};v.onended=()=>{i++;if(i<S.scene.length)next()};next()};
+function saveGallery(){try{localStorage.setItem('cs_gal',JSON.stringify(S.gallery.filter(g=>g.type!=='video').slice(0,30)))}catch(e){}}
+function drawGallery(){
+  const q=$('search').value.toLowerCase();
+  const items=S.gallery.filter(g=>!q||g.prompt.toLowerCase().includes(q));
+  $('gallery').innerHTML=items.length?items.map(g=>`<div class="it">${g.type==='image'?`<img src="${g.src}" alt="">`:g.type==='video'?`<video src="${g.src}" muted></video>`:`<div class="t">${esc(g.text.slice(0,120))}</div>`}${esc(g.prompt.slice(0,40))}<div class="b"><button data-id="${g.id}" data-a="reuse">Remix</button><button data-id="${g.id}" data-a="del">Delete</button></div></div>`).join(''):'<span style="color:var(--mute)">Nothing saved yet.</span>'}
+$('gallery').onclick=e=>{const b=e.target.closest('button');if(!b)return;const g=S.gallery.find(x=>String(x.id)===b.dataset.id);if(!g)return;
+  if(b.dataset.a==='del'){S.gallery=S.gallery.filter(x=>x!==g);saveGallery()}
+  else{$('prompt').value=g.prompt;$('cc').textContent=g.prompt.length;if(g.type==='image'&&S.refs.length<3){S.refs.push({mime:g.src.slice(5,g.src.indexOf(';')),data:g.src.split(',')[1],url:g.src});drawRefs()}scrollTo({top:0,behavior:'smooth'})}
+  drawGallery()};
+$('search').oninput=drawGallery;
+$('go').textContent=LABEL.video;document.documentElement.style.setProperty('--ratio','16/9');drawGallery();
+</script>
+</body>
+</html>
