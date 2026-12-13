@@ -81,8 +81,8 @@ h3{margin:0 0 8px;font-size:14px}
   <h2>Aspect ratio</h2>
   <div class="seg" id="ratio"><button data-r="16:9" class="on">16:9 Landscape</button><button data-r="9:16">9:16 Portrait</button></div>
   <div id="vopts">
-    <h2>Video length</h2>
-    <select id="secs"><option>4</option><option>6</option><option selected>8</option></select>
+    <h2>Video length (approximate, in seconds)</h2>
+    <select id="secs"><option>4</option><option>6</option><option selected>8</option><option>10</option></select>
   </div>
   <h2>How many</h2>
   <select id="count"><option>1</option><option>2</option><option>3</option><option>4</option></select>
@@ -93,7 +93,7 @@ h3{margin:0 0 8px;font-size:14px}
   <input type="file" id="file" accept="image/*" multiple hidden>
   <div class="refs" id="refs"></div>
   <h2>Avoid</h2>
-  <input type="text" id="neg" placeholder="Negative prompt, e.g. blurry, text, watermark">
+  <input type="text" id="neg" placeholder="Things to leave out, e.g. blurry, text, watermark">
 </aside>
 <main>
   <div class="stage" id="stage"><div class="empty">Pick a mode, choose a style, and describe what you want to see. Your results appear here.</div></div>
@@ -121,6 +121,8 @@ h3{margin:0 0 8px;font-size:14px}
 </div>
 <script>
 const API='https://generativelanguage.googleapis.com/v1beta';
+// Model names change often. If you see a "model not found" error, update them here.
+const M={text:'gemini-3.8-flash',imgFast:'gemini-3.1-flash-lite-image',imgHigh:'gemini-nano-banana-2.1',video:'gemini-omni-1.1-flash'};
 const STYLES={
  'None':'', '2D Animation':'2D hand-drawn animation, flat colors, clean outlines',
  '3D Animation':'3D animated render, soft lighting, smooth shading','Pixar-style':'Pixar-style 3D animation, expressive characters, warm cinematic lighting',
@@ -130,6 +132,7 @@ const STYLES={
  'Watercolor':'watercolor painting, soft washes, paper texture','Cyberpunk':'cyberpunk, neon lights, rainy night city'};
 const S={mode:'video',style:'None',ratio:'16:9',q:'fast',refs:[],scene:[],gallery:[]};
 const $=id=>document.getElementById(id);
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 
 try{$('key').value=localStorage.getItem('cs_key')||'';S.gallery=JSON.parse(localStorage.getItem('cs_gal')||'[]')}catch(e){}
@@ -159,6 +162,7 @@ $('drop').ondrop=e=>{e.preventDefault();$('drop').classList.remove('over');addRe
 $('prompt').oninput=()=>$('cc').textContent=$('prompt').value.length;
 $('clear').onclick=()=>{$('prompt').value='';$('cc').textContent=0};
 function fullPrompt(){const p=$('prompt').value.trim(),st=STYLES[S.style];return st?`${p}. Style: ${st}.`:p}
+function avoidText(){const n=$('neg').value.trim();return n?` Do not show or include: ${n}.`:''}
 function key(){const k=$('key').value.trim();if(!k)throw new Error('Add your Gemini API key in the sidebar first.');return k}
 async function api(path,body,method='POST'){
   const r=await fetch(API+'/'+path,{method,headers:{'Content-Type':'application/json','x-goog-api-key':key()},body:body?JSON.stringify(body):undefined});
@@ -170,7 +174,7 @@ const textOf=j=>(j.candidates?.[0]?.content?.parts||[]).map(p=>p.text||'').join(
 $('enh').onclick=async()=>{
   const p=$('prompt').value.trim();if(!p)return;
   $('enh').disabled=true;
-  try{const j=await api('models/gemini-2.5-flash:generateContent',{contents:[{parts:[{text:`Rewrite this idea as one rich, vivid ${S.mode} generation prompt (subject, setting, lighting, camera, mood). Return only the prompt.\n\n${p}`}]}]});
+  try{const j=await api(`models/${M.text}:generateContent`,{contents:[{parts:[{text:`Rewrite this idea as one rich, vivid ${S.mode} generation prompt (subject, setting, lighting, camera, mood). Return only the prompt.\n\n${p}`}]}]});
     $('prompt').value=textOf(j).trim();$('cc').textContent=$('prompt').value.length}
   catch(e){showErr(e)}
   $('enh').disabled=false};
@@ -178,34 +182,40 @@ $('enh').onclick=async()=>{
 // Generators
 async function genText(){
   const parts=[{text:fullPrompt()},...S.refs.map(r=>({inlineData:{mimeType:r.mime,data:r.data}}))];
-  const j=await api('models/gemini-2.5-flash:generateContent',{contents:[{parts}]});
+  const j=await api(`models/${M.text}:generateContent`,{contents:[{parts}]});
   return[{type:'text',text:textOf(j)}]}
 async function genImage(n){
-  const p=fullPrompt()+($('neg').value?`. Avoid: ${$('neg').value}.`:'');
-  if(S.refs.length){
-    const out=[];
-    await Promise.all([...Array(n)].map(async()=>{
-      const parts=[{text:`${p} Follow the visual style of the reference images. Aspect ratio ${S.ratio}.`},...S.refs.map(r=>({inlineData:{mimeType:r.mime,data:r.data}}))];
-      const j=await api('models/gemini-2.5-flash-image:generateContent',{contents:[{parts}]});
-      const im=(j.candidates?.[0]?.content?.parts||[]).find(x=>x.inlineData);
-      if(im)out.push({type:'image',src:`data:${im.inlineData.mimeType};base64,${im.inlineData.data}`})}));
-    return out}
-  const model=S.q==='fast'?'imagen-4.0-fast-generate-001':'imagen-4.0-generate-001';
-  const j=await api(`models/${model}:predict`,{instances:[{prompt:p}],parameters:{sampleCount:n,aspectRatio:S.ratio}});
-  return(j.predictions||[]).map(x=>({type:'image',src:`data:${x.mimeType||'image/png'};base64,${x.bytesBase64Encoded}`}))}
+  const model=S.q==='fast'?M.imgFast:M.imgHigh;
+  const p=fullPrompt()+avoidText()+(S.refs.length?' Follow the visual style of the reference images.':'')+` Aspect ratio ${S.ratio}.`;
+  const parts=[{text:p},...S.refs.map(r=>({inlineData:{mimeType:r.mime,data:r.data}}))];
+  const out=[];
+  await Promise.all([...Array(n)].map(async()=>{
+    const j=await api(`models/${model}:generateContent`,{contents:[{parts}],generationConfig:{responseModalities:['IMAGE'],imageConfig:{aspectRatio:S.ratio}}});
+    const im=(j.candidates?.[0]?.content?.parts||[]).map(x=>x.inlineData||x.inline_data).find(Boolean);
+    if(im)out.push({type:'image',src:`data:${im.mimeType||im.mime_type||'image/png'};base64,${im.data}`})}));
+  return out}
+function findVideo(j){for(const s of(j.steps||[]))for(const c of(s.content||[]))if(c.type==='video')return c;return j.output_video||null}
+function b64blob(b,mime){const bin=atob(b),u=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)u[i]=bin.charCodeAt(i);return new Blob([u],{type:mime||'video/mp4'})}
+async function waitFile(id){
+  for(let i=0;i<60;i++){
+    const f=await api('files/'+id,null,'GET');const st=f.state?.name||f.state||'';
+    if(st==='ACTIVE')return;
+    if(st==='FAILED')throw new Error('Video generation failed. Try a different prompt.');
+    await sleep(5000)}
+  throw new Error('Timed out waiting for the video.')}
 async function genVideo(n){
-  const model=S.q==='fast'?'veo-3.0-fast-generate-001':'veo-3.0-generate-001';
-  const inst={prompt:fullPrompt()};
-  if(S.refs[0])inst.image={bytesBase64Encoded:S.refs[0].data,mimeType:S.refs[0].mime};
-  const params={aspectRatio:S.ratio,durationSeconds:+$('secs').value};
-  if($('neg').value.trim())params.negativePrompt=$('neg').value.trim();
+  const text=fullPrompt()+avoidText()+` The video is about ${$('secs').value} seconds long.`;
+  const input=S.refs.length?[...S.refs.map(r=>({type:'image',data:r.data,mime_type:r.mime})),{type:'text',text}]:text;
+  const body={model:M.video,input,response_format:{type:'video',aspect_ratio:S.ratio,resolution:S.q==='fast'?'720p':'1080p',delivery:'uri'}};
   const one=async()=>{
-    let op=await api(`models/${model}:predictLongRunning`,{instances:[inst],parameters:params});
-    while(!op.done){await new Promise(r=>setTimeout(r,8000));op=await api(op.name,null,'GET')}
-    if(op.error)throw new Error(op.error.message);
-    const uri=op.response?.generateVideoResponse?.generatedSamples?.[0]?.video?.uri;
-    if(!uri)throw new Error('The video was blocked or came back empty. Try a different prompt.');
-    const r=await fetch(uri,{headers:{'x-goog-api-key':key()}});
+    let j=await api('interactions',body),v=findVideo(j);
+    for(let i=0;!v&&j.id&&j.status!=='failed'&&i<40;i++){await sleep(8000);j=await api('interactions/'+j.id,null,'GET');v=findVideo(j)}
+    if(!v)throw new Error('The video was blocked or came back empty. Try a different prompt.');
+    if(v.data)return{type:'video',src:URL.createObjectURL(b64blob(v.data,v.mime_type))};
+    const id=((v.uri||'').match(/files\/([^:\/?]+)/)||[])[1];
+    if(!id)throw new Error('The video response had no download link.');
+    await waitFile(id);
+    const r=await fetch(`${API}/files/${id}:download?alt=media`,{headers:{'x-goog-api-key':key()}});
     if(!r.ok)throw new Error('Could not download the video ('+r.status+').');
     return{type:'video',src:URL.createObjectURL(await r.blob())}};
   return Promise.all([...Array(n)].map(one))}
